@@ -24,5 +24,3 @@ example:
   product_id: p-100
   sku: p-100-s
   attributes: { size: S }
-
-

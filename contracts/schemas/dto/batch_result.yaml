@@ -15,5 +15,3 @@ properties:
         message: { type: string, description: "Описание ошибки" }
         details: { type: object, additionalProperties: true, description: "Произвольные детали" }
 required: [succeeded, failed]
-
-

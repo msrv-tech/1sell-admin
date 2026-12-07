@@ -9,5 +9,3 @@ properties:
   discounts: { type: array, items: { type: object, additionalProperties: true }, description: "Применённые скидки" }
   meta: { type: object, additionalProperties: true, description: "Произвольные доп. поля" }
 required: [offer_id, price, qty]
-
-

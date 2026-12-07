@@ -6,5 +6,3 @@ properties:
   value_label_ru: { type: string, description: "Отображаемая метка (RU)" }
   count: { type: integer, description: "Количество товаров/оферов с таким значением" }
 required: [value_slug, count]
-
-

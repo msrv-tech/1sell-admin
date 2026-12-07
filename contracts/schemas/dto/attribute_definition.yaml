@@ -14,5 +14,3 @@ properties:
     description: "Допустимые значения для enum"
     items: { type: string }
 required: [code, scope, type]
-
-

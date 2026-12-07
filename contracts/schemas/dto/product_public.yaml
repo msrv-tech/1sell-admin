@@ -23,4 +23,3 @@ example:
   updated_at: 2025-10-18T12:00:00Z
   min_price: { amount: 1999, currency: RUB }
   primary_image_url: https://cdn.example.com/p-100.jpg
-

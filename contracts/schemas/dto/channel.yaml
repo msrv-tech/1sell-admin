@@ -7,5 +7,3 @@ properties:
   config: { type: object, additionalProperties: true, description: "Конфигурация/секреты" }
   status: { type: string, description: "Статус подключения" }
 required: [id, type]
-
-

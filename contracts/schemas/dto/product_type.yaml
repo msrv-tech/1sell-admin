@@ -14,5 +14,3 @@ properties:
     description: "Подмножество кодов атрибутов уровня офера, задающих варианты (например, color,size)"
     items: { type: string }
 required: [id, code, title]
-
-

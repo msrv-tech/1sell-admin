@@ -9,5 +9,3 @@ properties:
       type: array
       items: { $ref: './facet_bucket.yaml' }
 required: [facets]
-
-

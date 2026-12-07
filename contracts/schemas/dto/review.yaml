@@ -14,5 +14,3 @@ properties:
     required: [display_name]
   created_at: { type: string, format: date-time }
 required: [id, product_id, rating, created_at]
-
-

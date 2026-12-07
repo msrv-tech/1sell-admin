@@ -38,5 +38,3 @@ example:
   min_price: { amount: 2499, currency: RUB }
   updated_at: 2025-10-20T10:00:00Z
   reviews_summary: { rating_avg: 4.7, rating_count: 123 }
-
-

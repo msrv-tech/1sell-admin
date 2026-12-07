@@ -27,5 +27,3 @@ example:
   offer_id: o-100-s
   qty: 1
   price_snapshot: { price_type: retail, amount: 1999, currency: RUB }
-
-

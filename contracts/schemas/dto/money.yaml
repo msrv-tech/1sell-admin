@@ -8,5 +8,3 @@ required: [amount, currency]
 example:
   amount: 1999
   currency: RUB
-
-

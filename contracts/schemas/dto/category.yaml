@@ -9,5 +9,3 @@ properties:
   title: { type: string, description: "Название" }
   sort: { type: integer, description: "Сортировка" }
 required: [id, slug, path, title]
-
-

@@ -42,4 +42,3 @@ example:
   totals: { items: 0, discount: 0, total: 0 }
   version: 1
   updated_at: 2025-10-18T12:00:00Z
-
