@@ -69,6 +69,8 @@ test('seller BFF enforces the shop boundary and minimizes PSP and export request
 
   reply = path => {
     if (path === `${prefix}/a/access`) return Response.json(shop);
+    if (path === `${prefix}/a/access?operation=catalog.write`) return Response.json(shop);
+    if (path === `${prefix}/a/catalog`) return Response.json({});
     if (path === `${prefix}/a/access?operation=integrations.manage`) return Response.json(shop);
     if (path === `${prefix}/a/payment-profile/check`) return Response.json({ provider: 'dev' });
     if (path === `${prefix}/a/access?operation=data.export`) return Response.json(shop);
@@ -86,6 +88,17 @@ test('seller BFF enforces the shop boundary and minimizes PSP and export request
   const update = form({ external_id: 'item', title: 'new title' });
   assert.equal((await actions.changeShop('b', 'product', {}, update)).message, 'Доступ запрещён.');
   assert.equal(calls.at(-1)[1], `${prefix}/b/access?operation=catalog.write`);
+
+  assert.equal((await actions.changeShop('a', 'product', {}, update)).message, 'Изменения сохранены.');
+  assert.deepEqual(JSON.parse(calls.at(-1)[2]), { external_id: 'item', title: 'new title' });
+  const variant = form({ external_id: 'item', title: 'new title', sku: 'SHOP-SKU', price: '2490,50', stock: '0' });
+  assert.equal((await actions.changeShop('a', 'product', {}, variant)).message, 'Изменения сохранены.');
+  assert.deepEqual(JSON.parse(calls.at(-1)[2]), {
+    external_id: 'item', title: 'new title', offer: { sku: 'SHOP-SKU', price: '2490.50', stock: 0 },
+  });
+  variant.delete('stock');
+  assert.equal((await actions.changeShop('a', 'product', {}, variant)).message, 'Проверьте введённые данные.');
+  assert.equal(calls.at(-1)[1], `${prefix}/a/access?operation=catalog.write`);
 
   const wrongProfile = form({ profile: 'unrecognized' });
   assert.equal((await actions.changeShop('a', 'psp', {}, wrongProfile)).message, 'Проверьте введённые данные.');

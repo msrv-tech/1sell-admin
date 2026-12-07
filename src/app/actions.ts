@@ -106,13 +106,26 @@ export async function changeShop(tenant: string, change: Change, _: FormResult, 
         await core(`${path}/staff/${id}`, { method: 'DELETE', token });
         break;
       }
-      case 'product':
+      case 'product': {
+        const externalId = field(data, 'external_id', 128);
+        const title = field(data, 'title', 255);
+        let offer: { sku: string; price: string; stock: number } | undefined;
+        if (['sku', 'price', 'stock'].some(name => Boolean(data.get(name)))) {
+          const sku = field(data, 'sku', 128);
+          const price = field(data, 'price', 13).replace(',', '.');
+          const stock = field(data, 'stock', 9);
+          if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(price) || Number(price) <= 0 || !/^\d{1,9}$/.test(stock)) {
+            throw new CoreError(400);
+          }
+          offer = { sku, price, stock: Number(stock) };
+        }
         await core(`${path}/catalog`, {
           method: 'PUT', token, body: {
-            external_id: field(data, 'external_id', 128), title: field(data, 'title', 255),
+            external_id: externalId, title, offer,
           },
         });
         break;
+      }
       case 'fulfillment': {
         const id = field(data, 'order', 128);
         const status = field(data, 'status', 10);

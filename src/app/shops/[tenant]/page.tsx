@@ -87,6 +87,13 @@ export default async function ShopPage({ params, searchParams }: {
           <ActionForm action={editProduct} submit="Сохранить товар">
             <label>Внешний ID <input name="external_id" required maxLength={128} /></label>
             <label>Название <input name="title" required maxLength={255} /></label>
+            <fieldset>
+              <legend>Вариант для продажи</legend>
+              <p>Заполните три поля, чтобы сразу опубликовать предложение.</p>
+              <label>SKU <input name="sku" maxLength={128} /></label>
+              <label>Цена в рублях <input name="price" inputMode="decimal" maxLength={13} /></label>
+              <label>Остаток, шт. <input name="stock" inputMode="numeric" maxLength={9} /></label>
+            </fieldset>
           </ActionForm>
         </details>}
       </section>}
