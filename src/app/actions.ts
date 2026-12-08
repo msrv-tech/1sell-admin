@@ -81,10 +81,10 @@ export async function acceptInvitation(_: FormResult, data: FormData): Promise<F
   redirect(destination);
 }
 
-type Change = 'invite' | 'revoke' | 'product' | 'fulfillment' | 'psp';
+type Change = 'invite' | 'revoke' | 'product' | 'photo' | 'fulfillment' | 'psp';
 
 const permission: Record<Change, string> = {
-  invite: 'staff.manage', revoke: 'staff.manage', product: 'catalog.write',
+  invite: 'staff.manage', revoke: 'staff.manage', product: 'catalog.write', photo: 'catalog.write',
   fulfillment: 'orders.write', psp: 'integrations.manage',
 };
 
@@ -125,6 +125,17 @@ export async function changeShop(tenant: string, change: Change, _: FormResult, 
           },
         });
         break;
+      }
+      case 'photo': {
+        const photo = data.get('photo');
+        if (!(photo instanceof File) || !photo.size) throw new CoreError(400);
+        if (photo.size > 900 * 1024) throw new CoreError(413);
+        const upload = new FormData();
+        upload.set('external_id', field(data, 'external_id', 128));
+        upload.set('photo', photo);
+        await core(`${path}/catalog/photo`, { method: 'POST', token, body: upload });
+        revalidatePath(shopHref(tenant));
+        return { message: 'Обложка сохранена.' };
       }
       case 'fulfillment': {
         const id = field(data, 'order', 128);

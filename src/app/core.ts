@@ -28,6 +28,7 @@ export function failure(error: unknown) {
     404: 'Запись не найдена.',
     409: 'Действие недоступно в текущем состоянии.',
     410: 'Срок действия приглашения истёк.',
+    413: 'Загрузите фото размером до 900 КБ.',
     422: 'Проверьте введённые данные.',
     429: 'Слишком много запросов. Повторите позже.',
   };
@@ -42,11 +43,12 @@ export async function core<T>(
   if (!base) throw new CoreError(503);
   const headers = new Headers({ Accept: 'application/json', 'Accept-Language': 'ru' });
   if (token) headers.set('Authorization', `Bearer ${token}`);
-  if (body) headers.set('Content-Type', 'application/json');
+  const multipart = body instanceof FormData;
+  if (body && !multipart) headers.set('Content-Type', 'application/json');
   const response = await fetch(`${base.replace(/\/$/, '')}/api/v1${path}`, {
     method,
     headers,
-    body: body && JSON.stringify(body),
+    body: multipart ? body : body && JSON.stringify(body),
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(10_000),

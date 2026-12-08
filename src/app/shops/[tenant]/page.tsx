@@ -64,6 +64,7 @@ export default async function ShopPage({ params, searchParams }: {
   }
 
   const editProduct = changeShop.bind(null, tenant, 'product');
+  const uploadPhoto = changeShop.bind(null, tenant, 'photo');
   return (
     <main>
       <nav><Link href="/">Мои магазины</Link><form action={logout}><button>Выйти</button></form></nav>
@@ -76,10 +77,17 @@ export default async function ShopPage({ params, searchParams }: {
         {products.data?.length === 0 && <p>На этой странице нет товаров.</p>}
         {products.data?.map(product => <details key={product.id}>
           <summary>{product.title} · {product.external_id}</summary>
-          {allowed('catalog.write') && <ActionForm action={editProduct} submit="Сохранить название">
-            <input type="hidden" name="external_id" value={product.external_id} />
-            <label>Название <input name="title" defaultValue={product.title} required maxLength={255} /></label>
-          </ActionForm>}
+          {allowed('catalog.write') && <>
+            <ActionForm action={editProduct} submit="Сохранить название">
+              <input type="hidden" name="external_id" value={product.external_id} />
+              <label>Название <input name="title" defaultValue={product.title} required maxLength={255} /></label>
+            </ActionForm>
+            <ActionForm action={uploadPhoto} submit="Сохранить обложку">
+              <input type="hidden" name="external_id" value={product.external_id} />
+              <label>Фото обложки <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
+              <small>JPEG, PNG или WebP, до 900 КБ</small>
+            </ActionForm>
+          </>}
         </details>)}
         {pagination('catalog', products.data?.length ?? 0)}
         {allowed('catalog.write') && <details>

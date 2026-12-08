@@ -71,6 +71,7 @@ test('seller BFF enforces the shop boundary and minimizes PSP and export request
     if (path === `${prefix}/a/access`) return Response.json(shop);
     if (path === `${prefix}/a/access?operation=catalog.write`) return Response.json(shop);
     if (path === `${prefix}/a/catalog`) return Response.json({});
+    if (path === `${prefix}/a/catalog/photo`) return Response.json({ url: '/media/photo.webp' });
     if (path === `${prefix}/a/access?operation=integrations.manage`) return Response.json(shop);
     if (path === `${prefix}/a/payment-profile/check`) return Response.json({ provider: 'dev' });
     if (path === `${prefix}/a/access?operation=data.export`) return Response.json(shop);
@@ -99,6 +100,16 @@ test('seller BFF enforces the shop boundary and minimizes PSP and export request
   variant.delete('stock');
   assert.equal((await actions.changeShop('a', 'product', {}, variant)).message, 'Проверьте введённые данные.');
   assert.equal(calls.at(-1)[1], `${prefix}/a/access?operation=catalog.write`);
+
+  const photo = new File(['synthetic'], 'photo.png', { type: 'image/png' });
+  const upload = form({ external_id: 'item', photo, unrelated: 'discarded' });
+  assert.equal((await actions.changeShop('b', 'photo', {}, upload)).message, 'Доступ запрещён.');
+  assert.equal(calls.at(-1)[1], `${prefix}/b/access?operation=catalog.write`);
+  assert.equal((await actions.changeShop('a', 'photo', {}, upload)).message, 'Обложка сохранена.');
+  const [method, path, body, authorization] = calls.at(-1);
+  assert.deepEqual([method, path, authorization], ['POST', `${prefix}/a/catalog/photo`, 'Bearer synthetic']);
+  assert.deepEqual([...body.keys()], ['external_id', 'photo']);
+  assert.equal(body.get('photo').name, 'photo.png');
 
   const wrongProfile = form({ profile: 'unrecognized' });
   assert.equal((await actions.changeShop('a', 'psp', {}, wrongProfile)).message, 'Проверьте введённые данные.');
