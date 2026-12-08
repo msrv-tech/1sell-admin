@@ -222,7 +222,7 @@ export default async function ShopPage({ params, searchParams }: {
       </section>}
 
       {hosting && <section id="hosting">
-        <h2>Тариф</h2>
+        <h2>Тариф SaaS</h2>
         {hosting.error && <p role="alert">{hosting.error}</p>}
         {hosting.data && <>
           <dl>
@@ -236,7 +236,7 @@ export default async function ShopPage({ params, searchParams }: {
               : '—'}</dd>
           </dl>
           {hosting.data.invoices && <>
-            <h3 id="hosting-invoices">Счета за хостинг</h3>
+            <h3 id="hosting-invoices">Счета за SaaS</h3>
             {hosting.data.invoices.length === 0 ? <p>Счетов пока нет.</p> : (
               <div className="table-scroll" role="region" aria-labelledby="hosting-invoices" tabIndex={0}>
                 <table aria-labelledby="hosting-invoices">
@@ -262,7 +262,7 @@ export default async function ShopPage({ params, searchParams }: {
             )}
           </>}
         </>}
-        <p>Изменения оплаченного тарифа оформляет оператор.</p>
+        <p>Изменение тарифа SaaS оформляет оператор.</p>
       </section>}
     </main>
   );
