@@ -81,11 +81,11 @@ export async function acceptInvitation(_: FormResult, data: FormData): Promise<F
   redirect(destination);
 }
 
-type Change = 'invite' | 'revoke' | 'product' | 'photo' | 'fulfillment' | 'psp';
+type Change = 'invite' | 'revoke' | 'product' | 'photo' | 'fulfillment' | 'psp' | 'sale';
 
 const permission: Record<Change, string> = {
   invite: 'staff.manage', revoke: 'staff.manage', product: 'catalog.write', photo: 'catalog.write',
-  fulfillment: 'orders.write', psp: 'integrations.manage',
+  fulfillment: 'orders.write', psp: 'integrations.manage', sale: 'sale.manage',
 };
 
 export async function changeShop(tenant: string, change: Change, _: FormResult, data: FormData): Promise<FormResult> {
@@ -147,6 +147,38 @@ export async function changeShop(tenant: string, change: Change, _: FormResult, 
           method: 'PATCH', token, body: { status },
         });
         break;
+      }
+      case 'sale': {
+        const expected = data.get('version');
+        const canDeliver = data.get('delivery_enabled') === 'on';
+        const canPickUp = data.get('pickup_enabled') === 'on';
+        if (typeof expected !== 'string' || expected.length > 100 || (!canDeliver && !canPickUp)) throw new CoreError(400);
+        let delivery = null;
+        if (canDeliver) {
+          const fee = field(data, 'delivery_fee', 11).replace(',', '.');
+          const description = data.get('delivery_description');
+          if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(fee) || typeof description !== 'string' || description.length > 512) {
+            throw new CoreError(400);
+          }
+          delivery = { fee, description: description.trim() || null };
+        }
+        await core(`${path}/sale-terms`, { method: 'PUT', token, body: {
+          expected_version: expected || null,
+          settings: {
+            seller: {
+              name: field(data, 'seller_name', 200), inn: field(data, 'inn', 12),
+              registrationNumber: field(data, 'registration_number', 15),
+              address: field(data, 'seller_address', 512), email: field(data, 'seller_email', 254),
+            },
+            documents: {
+              offer: field(data, 'offer_url', 2083), payment: field(data, 'payment_url', 2083),
+              delivery: field(data, 'delivery_url', 2083), returns: field(data, 'returns_url', 2083),
+            },
+            shipping: { delivery, pickup: canPickUp ? field(data, 'pickup_address', 512) : null },
+          },
+        } });
+        revalidatePath(shopHref(tenant));
+        return { message: 'Условия продажи опубликованы.' };
       }
       case 'psp': {
         if (field(data, 'profile', 32) !== 'configured-test') throw new CoreError(400);

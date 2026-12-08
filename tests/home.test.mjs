@@ -73,6 +73,8 @@ test('seller BFF enforces the shop boundary and minimizes PSP and export request
     if (path === `${prefix}/a/catalog`) return Response.json({});
     if (path === `${prefix}/a/catalog/photo`) return Response.json({ url: '/media/photo.webp' });
     if (path === `${prefix}/a/access?operation=integrations.manage`) return Response.json(shop);
+    if (path === `${prefix}/a/access?operation=sale.manage`) return Response.json(shop);
+    if (path === `${prefix}/a/sale-terms`) return Response.json({ version: 'v2' });
     if (path === `${prefix}/a/payment-profile/check`) return Response.json({ provider: 'dev' });
     if (path === `${prefix}/a/access?operation=data.export`) return Response.json(shop);
     if (path === `${prefix}/a/orders/export?limit=50&offset=0`) return Response.json({ orders: [{ id: 'a-order' }], next_offset: null });
@@ -110,6 +112,23 @@ test('seller BFF enforces the shop boundary and minimizes PSP and export request
   assert.deepEqual([method, path, authorization], ['POST', `${prefix}/a/catalog/photo`, 'Bearer synthetic']);
   assert.deepEqual([...body.keys()], ['external_id', 'photo']);
   assert.equal(body.get('photo').name, 'photo.png');
+
+  const terms = form({
+    version: 'v1', seller_name: 'Тестовый продавец', inn: '7700000000', registration_number: '1000000000000',
+    seller_address: 'Улица, 1', seller_email: 'seller@example.com', offer_url: 'https://example.com/offer',
+    payment_url: 'https://example.com/payment', delivery_url: 'https://example.com/delivery',
+    returns_url: 'https://example.com/returns', delivery_enabled: 'on', delivery_fee: '250,50',
+    delivery_description: 'По городу', pickup_enabled: 'on', pickup_address: 'Пункт выдачи, 2',
+  });
+  assert.equal((await actions.changeShop('b', 'sale', {}, terms)).message, 'Доступ запрещён.');
+  assert.equal(calls.at(-1)[1], `${prefix}/b/access?operation=sale.manage`);
+  assert.equal((await actions.changeShop('a', 'sale', {}, terms)).message, 'Условия продажи опубликованы.');
+  const [saleMethod, salePath, saleBody, saleAuth] = calls.at(-1);
+  assert.deepEqual([saleMethod, salePath, saleAuth], ['PUT', `${prefix}/a/sale-terms`, 'Bearer synthetic']);
+  const { expected_version, settings } = JSON.parse(saleBody);
+  assert.equal(expected_version, 'v1');
+  assert.equal(settings.documents.offer, 'https://example.com/offer');
+  assert.deepEqual(settings.shipping, { delivery: { fee: '250.50', description: 'По городу' }, pickup: 'Пункт выдачи, 2' });
 
   const wrongProfile = form({ profile: 'unrecognized' });
   assert.equal((await actions.changeShop('a', 'psp', {}, wrongProfile)).message, 'Проверьте введённые данные.');

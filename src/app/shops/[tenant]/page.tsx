@@ -10,6 +10,15 @@ type Hosting = {
   plan: string; orders_count: number; agent_orders_count: number; orders_limit: number | null;
   sku_count: number; sku_limit: number | null; period_end: string | null;
 };
+type PublishedSaleTerms = {
+  version: string | null;
+  document_url: string | null;
+  settings: null | {
+    seller: { name: string; inn: string; registrationNumber: string; address: string; email: string };
+    documents: { offer: string; payment: string; delivery: string; returns: string };
+    shipping: { delivery: { fee: string; description: string | null } | null; pickup: string | null };
+  };
+};
 
 const pageSize = 50;
 const nextStatus: Record<string, string> = { paid: 'packed', packed: 'shipped', shipped: 'delivered' };
@@ -36,19 +45,21 @@ export default async function ShopPage({ params, searchParams }: {
         return { error: failure(error) };
       }
     }
-    const [products, orders, staff, domains, hosting] = await Promise.all([
+    const [products, orders, staff, domains, hosting, sale] = await Promise.all([
       read<Product[]>('catalog.read', `/catalog?limit=${pageSize}&offset=${offset(query.catalog)}`),
       read<Order[]>('orders.read', `/orders?limit=${pageSize}&offset=${offset(query.orders)}`),
       read<Staff[]>('staff.manage', '/staff'),
       read<string[]>('domains.manage', '/domains'),
       read<Hosting>('billing.manage', '/hosting'),
+      read<PublishedSaleTerms>('sale.manage', '/sale-terms'),
     ]);
-    return { shop, allowed, products, orders, staff, domains, hosting };
+    return { shop, allowed, products, orders, staff, domains, hosting, sale };
   }
 
   const result = await loadShop().catch((error: unknown) => ({ error: failure(error) }));
   if ('error' in result) return <main><Link href="/">Магазины и вход</Link><p role="alert">{result.error}</p></main>;
-  const { shop, allowed, products, orders, staff, domains, hosting } = result;
+  const { shop, allowed, products, orders, staff, domains, hosting, sale } = result;
+  const settings = sale?.data?.settings;
 
   function pagination(section: 'catalog' | 'orders', count: number) {
     const current = offset(query[section]);
@@ -70,6 +81,40 @@ export default async function ShopPage({ params, searchParams }: {
       <nav><Link href="/">Мои магазины</Link><form action={logout}><button>Выйти</button></form></nav>
       <h1>{shop.name}</h1>
       <p>{shop.role === 'owner' ? 'Владелец' : 'Сотрудник'} · {shop.tenant_id}</p>
+
+      {sale && <section id="sale">
+        <h2>Доставка и условия продажи</h2>
+        {sale.error && <p role="alert">{sale.error}</p>}
+        {sale.data && <>
+          <p>{sale.data.version ? <>Действующая редакция <code>{sale.data.version}</code></> : 'Условия ещё не опубликованы.'}</p>
+          <ActionForm action={changeShop.bind(null, tenant, 'sale')} submit="Опубликовать условия продажи">
+            <input type="hidden" name="version" value={sale.data.version ?? ''} readOnly />
+            <fieldset>
+              <legend>Продавец</legend>
+              <label>Наименование <input name="seller_name" required maxLength={200} defaultValue={settings?.seller.name} /></label>
+              <label>ИНН <input name="inn" inputMode="numeric" required maxLength={12} defaultValue={settings?.seller.inn} /></label>
+              <label>ОГРН или ОГРНИП <input name="registration_number" inputMode="numeric" required maxLength={15} defaultValue={settings?.seller.registrationNumber} /></label>
+              <label>Адрес продавца <input name="seller_address" required maxLength={512} defaultValue={settings?.seller.address} /></label>
+              <label>Почта продавца <input name="seller_email" type="email" required maxLength={254} defaultValue={settings?.seller.email} /></label>
+            </fieldset>
+            <fieldset>
+              <legend>Документы</legend>
+              <label>Ссылка на оферту <input name="offer_url" type="url" required maxLength={2083} defaultValue={settings?.documents.offer ?? sale.data.document_url ?? ''} /></label>
+              <label>Ссылка на условия оплаты <input name="payment_url" type="url" required maxLength={2083} defaultValue={settings?.documents.payment} /></label>
+              <label>Ссылка на условия доставки <input name="delivery_url" type="url" required maxLength={2083} defaultValue={settings?.documents.delivery} /></label>
+              <label>Ссылка на условия возврата <input name="returns_url" type="url" required maxLength={2083} defaultValue={settings?.documents.returns} /></label>
+            </fieldset>
+            <fieldset>
+              <legend>Способы получения</legend>
+              <label><input name="delivery_enabled" type="checkbox" defaultChecked={Boolean(settings?.shipping.delivery)} /> Доставка по адресу</label>
+              <label>Стоимость доставки в рублях <input name="delivery_fee" inputMode="decimal" maxLength={11} defaultValue={settings?.shipping.delivery?.fee ?? '0'} /></label>
+              <label>Зона и сроки доставки <textarea name="delivery_description" maxLength={512} defaultValue={settings?.shipping.delivery?.description ?? ''} /></label>
+              <label><input name="pickup_enabled" type="checkbox" defaultChecked={Boolean(settings?.shipping.pickup)} /> Самовывоз</label>
+              <label>Адрес самовывоза <input name="pickup_address" maxLength={512} defaultValue={settings?.shipping.pickup ?? ''} /></label>
+            </fieldset>
+          </ActionForm>
+        </>}
+      </section>}
 
       {products && <section id="catalog">
         <h2>Каталог</h2>
