@@ -16,4 +16,8 @@ input, select, button { font: inherit; padding: .45rem .65rem; max-width: 100%; 
 button { cursor: pointer; }
 a { color: #164b98; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .5rem; border-bottom: 1px solid #cbd6e3; text-align: left; vertical-align: top; }
+th[scope="row"] { overflow-wrap: anywhere; }
 [role="alert"] { color: #922b21; }

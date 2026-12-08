@@ -6,9 +6,14 @@ import { checkAccess, core, failure, offset, sellerToken, shopApi, shopHref } fr
 type Product = { id: string; external_id: string; title: string };
 type Order = { id: string; status: string; total: string | number; channel: string; created_at: string; shipping: unknown };
 type Staff = { user_id: number; email: string; revoked_at: string | null };
+type HostingPeriodStatus = 'unpaid' | 'scheduled' | 'active' | 'expired';
+type HostingInvoice = {
+  external_number: string; plan: string; amount_kopecks: string;
+  period_start: string; period_end: string; period_status: HostingPeriodStatus;
+};
 type Hosting = {
   plan: string; orders_count: number; agent_orders_count: number; orders_limit: number | null;
-  sku_count: number; sku_limit: number | null; period_end: string | null;
+  sku_count: number; sku_limit: number | null; period_end: string | null; invoices?: HostingInvoice[];
 };
 type PublishedSaleTerms = {
   version: string | null;
@@ -25,6 +30,18 @@ const nextStatus: Record<string, string> = { paid: 'packed', packed: 'shipped', 
 const statusLabel: Record<string, string> = {
   paid: 'Оплачен', packed: 'Упакован', shipped: 'Отправлен', delivered: 'Доставлен',
 };
+const planLabels: Record<string, string> = { free: 'Free', pro: 'Pro', enterprise: 'Enterprise' };
+const periodLabels: Record<HostingPeriodStatus, string> = {
+  unpaid: 'Ожидает оплаты', scheduled: 'Оплачен, начнётся позже', active: 'Действует', expired: 'Завершён',
+};
+const hostingDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' });
+const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
+
+function invoiceAmount(kopecks: string) {
+  const amount = BigInt(kopecks);
+  const fractional = (amount % 100n).toString().padStart(2, '0');
+  return rubles.formatToParts(amount / 100n).map(part => part.type === 'fraction' ? fractional : part.value).join('');
+}
 
 export default async function ShopPage({ params, searchParams }: {
   params: Promise<{ tenant: string }>;
@@ -204,16 +221,47 @@ export default async function ShopPage({ params, searchParams }: {
         </ActionForm>
       </section>}
 
-      {hosting && <section>
+      {hosting && <section id="hosting">
         <h2>Тариф</h2>
         {hosting.error && <p role="alert">{hosting.error}</p>}
-        {hosting.data && <dl>
-          <dt>План</dt><dd>{hosting.data.plan}</dd>
-          <dt>Заказы за месяц</dt><dd>{hosting.data.orders_count} / {hosting.data.orders_limit ?? 'без лимита'}</dd>
-          <dt>Заказы через агента за месяц</dt><dd>{hosting.data.agent_orders_count}</dd>
-          <dt>SKU</dt><dd>{hosting.data.sku_count} / {hosting.data.sku_limit ?? 'без лимита'}</dd>
-          <dt>Конец оплаченного периода</dt><dd>{hosting.data.period_end ?? '—'}</dd>
-        </dl>}
+        {hosting.data && <>
+          <dl>
+            <dt>План</dt><dd>{planLabels[hosting.data.plan] ?? hosting.data.plan}</dd>
+            <dt>Заказы за месяц</dt><dd>{hosting.data.orders_count} / {hosting.data.orders_limit ?? 'без лимита'}</dd>
+            <dt>Заказы через агента за месяц</dt><dd>{hosting.data.agent_orders_count}</dd>
+            <dt>SKU</dt><dd>{hosting.data.sku_count} / {hosting.data.sku_limit ?? 'без лимита'}</dd>
+            <dt>Конец оплаченного периода</dt>
+            <dd>{hosting.data.period_end
+              ? <time dateTime={hosting.data.period_end}>{hostingDate.format(new Date(hosting.data.period_end))} UTC</time>
+              : '—'}</dd>
+          </dl>
+          {hosting.data.invoices && <>
+            <h3 id="hosting-invoices">Счета за хостинг</h3>
+            {hosting.data.invoices.length === 0 ? <p>Счетов пока нет.</p> : (
+              <div className="table-scroll" role="region" aria-labelledby="hosting-invoices" tabIndex={0}>
+                <table aria-labelledby="hosting-invoices">
+                  <thead><tr>
+                    <th scope="col">Номер</th><th scope="col">План</th><th scope="col">Сумма</th>
+                    <th scope="col">Период (UTC)</th><th scope="col">Статус</th>
+                  </tr></thead>
+                  <tbody>{hosting.data.invoices.map(invoice => (
+                    <tr key={invoice.external_number}>
+                      <th scope="row">{invoice.external_number}</th>
+                      <td>{planLabels[invoice.plan] ?? invoice.plan}</td>
+                      <td>{invoiceAmount(invoice.amount_kopecks)}</td>
+                      <td>
+                        <time dateTime={invoice.period_start}>{hostingDate.format(new Date(invoice.period_start))}</time>
+                        {' — '}
+                        <time dateTime={invoice.period_end}>{hostingDate.format(new Date(invoice.period_end))}</time>
+                      </td>
+                      <td>{periodLabels[invoice.period_status]}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )}
+          </>}
+        </>}
         <p>Изменения оплаченного тарифа оформляет оператор.</p>
       </section>}
     </main>
